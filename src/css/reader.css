@@ -1243,7 +1243,7 @@ body.side-drag{cursor:col-resize;user-select:none}
 .hm-h{display:flex;align-items:center;margin-bottom:12px}
 .hm-h h2{flex:1;font:500 16px var(--display);letter-spacing:-.02em}
 .hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.rc{display:flex;flex-direction:column;gap:9px;min-width:0;padding:10px;border-radius:var(--r-m);background:var(--raise);border:1px solid var(--line);text-align:left;
+.rc{position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;padding:10px;border-radius:var(--r-m);background:var(--raise);border:1px solid var(--line);text-align:left;
   transition:background-color calc(160ms*var(--f)),border-color calc(160ms*var(--f)),transform calc(200ms*var(--f)) var(--e-snap)}
 .rc:hover{background:var(--raise2);border-color:var(--line2);transform:translateY(-2px)}
 .rc:active{transform:scale(.98)}
@@ -1253,6 +1253,12 @@ body.side-drag{cursor:col-resize;user-select:none}
 .rc-n b{font-weight:600;font-size:var(--fs-sm);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc small{margin-top:-4px;font-size:var(--fs-cap);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc.need{opacity:.7}
+/* the × that takes one file out of the history: hidden until the tile is hovered or its × is focused */
+.rc-x{position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:var(--faint);opacity:0;
+  transition:opacity calc(120ms*var(--f)),color calc(120ms*var(--f)),background-color calc(120ms*var(--f))}
+.rc-x svg{width:12px;height:12px}
+.rc:hover .rc-x,.rc:has(:focus-visible) .rc-x,.rc-x:focus-visible{opacity:1}
+.rc-x:hover{color:var(--ink);background:var(--line)}
 .hm-strip{flex:none;margin-top:auto;display:flex;align-items:center;gap:12px;padding:11px 16px;border-radius:var(--r-m);background:var(--raise);border:1px solid var(--line);font-size:var(--fs-sm);color:var(--mute)}
 .hs-ics{display:flex;padding-left:6px}
 .hs-ics .appic{margin-left:-6px;box-shadow:0 0 0 2px var(--deep)}

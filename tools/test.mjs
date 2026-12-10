@@ -72,6 +72,37 @@ await test('settings: a saved stars choice survives normalization', () => {
   vm.runInContext(`{${settingsBlock}}`, ctx);
   ok(R.settings.stars === true, `a saved stars: true became ${JSON.stringify(R.settings.stars)}`);
 });
+/* the history operations (app.js): one entry leaves the list, the whole list can be cleared and given back (docs/fork-charter.md task K) */
+const appSrc = readFileSync(join(root, 'src/js/app.js'), 'utf8');
+const histBlock = appSrc.slice(appSrc.indexOf('/* ---------- recent files ---------- */'), appSrc.indexOf('/* ---------- places and drives ---------- */'));
+const store = {};
+ctx.NATIVE = true;
+ctx.FS = { map: new Map() };
+ctx.paintRecents = () => {};
+ctx.posSaved = () => store['sr.pos'] || {};
+ctx.posMine = new Set();
+ctx.forgetPos = () => { store['sr.pos'] = {}; };
+R.load = (k, d) => (k in store ? store[k] : d);
+R.save = (k, v) => { store[k] = v; };
+vm.runInContext(histBlock, ctx);
+await test('history: removing one entry leaves the rest, and its reading place goes with it', () => {
+  store['sr.recent'] = [{ path: '/a.md', name: 'a.md', at: 3 }, { path: '/b.md', name: 'b.md', at: 2 }, { path: '/c.md', name: 'c.md', at: 1 }];
+  store['sr.pos'] = { '/b.md': { p: 0.5, at: 2 } };
+  ctx.dropRecent('/b.md');
+  const left = store['sr.recent'].map(r => r.path);
+  ok(left.length === 2 && !left.includes('/b.md'), `the list after removal is ${JSON.stringify(left)}`);
+  ok(!Object.keys(store['sr.pos'] || {}).includes('/b.md'), `the reading place stayed: ${JSON.stringify(store['sr.pos'])}`);
+});
+await test('history: the whole list can be cleared and given back in one action', () => {
+  store['sr.recent'] = [{ path: '/a.md', name: 'a.md', at: 2 }, { path: '/b.md', name: 'b.md', at: 1 }];
+  store['sr.pos'] = { '/a.md': { p: 0.3, at: 2 } };
+  const undo = ctx.clearRecents();
+  ok(Array.isArray(store['sr.recent']) && store['sr.recent'].length === 0, `clearing left ${JSON.stringify(store['sr.recent'])}`);
+  ok(typeof undo === 'function', 'clearing did not return an undo');
+  undo();
+  ok(Array.isArray(store['sr.recent']) && store['sr.recent'].length === 2, `undo did not restore the list: ${JSON.stringify(store['sr.recent'])}`);
+  ok(store['sr.pos'] && store['sr.pos']['/a.md'], `undo did not restore the reading places: ${JSON.stringify(store['sr.pos'])}`);
+});
 /* the budgets of the checks that guard against hangs (quadratic work, a parser walking on for ever) are counted in the
    time this process spent working (its CPU time, all its threads), or the time on the clock when that is less. When
    other programs share the cores (a busy CI runner, several builds at once) the clock runs on while this process waits

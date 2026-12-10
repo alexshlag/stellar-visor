@@ -140,7 +140,22 @@ function addRecent(n) {
   list.unshift({ path: n.path, name: n.name, at: Date.now(), size: n.bytes || 0, mtime: n.mtime || 0 });
   R.save('sr.recent', list.slice(0, 16)); paintRecents();
 }
-function dropRecent(path) { if (!NATIVE) return; const k = pathKey(path); R.save('sr.recent', recentList().filter(r => pathKey(r.path) !== k)); paintRecents(); }
+/* one entry leaves the list and its saved reading place goes with it, so a file removed starts fresh if it comes back */
+function dropRecent(path) {
+  if (!NATIVE) return;
+  const k = pathKey(path);
+  R.save('sr.recent', recentList().filter(r => pathKey(r.path) !== k));
+  const pos = posSaved(); if (pos[path]) { delete pos[path]; R.save('sr.pos', pos); }
+  posMine.delete(path);
+  paintRecents();
+}
+/* the whole list leaves at once and can come back in one action (Home's Clear the recent list, with an Undo) */
+function clearRecents() {
+  if (!NATIVE) return () => {};
+  const list = recentList(), pos = posSaved();
+  R.save('sr.recent', []); forgetPos(); paintRecents();
+  return () => { R.save('sr.recent', list); R.save('sr.pos', pos); paintRecents(); };
+}
 
 /* ---------- places and drives ---------- */
 let PLACES = [], DRIVES = [];
@@ -422,7 +437,7 @@ function miniOf(n) {
 function paintRecents() {
   const list = recents().filter(r => r.n && !r.n.dir).slice(0, 10), box = $('#recents');
   box.innerHTML = list.length ? list.map(({ n, when }) => `<button class="rc${needs(n) ? ' need' : ''}" data-id="${esc(n.id)}" title="${esc(n.real ? n.path : n.name)}">${miniOf(n)}
-    <span class="rc-n">${fic(R.fileIcon(n.name))}<b>${esc(n.name)}</b></span><small>${esc(n.real ? baseName(where(n)) : n.parent ? n.parent.name : '')}${when ? ` · ${esc(when)}` : ''}</small></button>`).join('')
+    <span class="rc-n">${fic(R.fileIcon(n.name))}<b>${esc(n.name)}</b></span><small>${esc(n.real ? baseName(where(n)) : n.parent ? n.parent.name : '')}${when ? ` · ${esc(when)}` : ''}</small>${NATIVE ? `<span class="rc-x" role="button" tabindex="0" aria-label="${t('Remove from history')}" title="${t('Remove from history')}">${ic('x')}</span>` : ''}</button>`).join('')
     : `<p class="sp-empty">${t('What you open will show up here.')}</p>`;
   watchThumbs(box); paintCont(list[0]);
 }
@@ -438,7 +453,19 @@ function paintCont(r) {
     <div class="hc-acts"><button class="btn pri sm" data-cont="${esc(n.id)}">${p > .01 ? (isMedia(kind) ? t('Continue playing') : t('Continue reading')) : R.tc('action', 'Open')}</button>${CAN_EDIT(kind) ? `<button class="btn ghost sm" data-cont="${esc(n.id)}" data-edit="1">${t('Edit')}</button>` : ''}</div></div>`;
   watchThumbs(box);
 }
-$('#recents').addEventListener('click', e => { const b = e.target.closest('.rc'); if (b) openNode(nodeOf(b.dataset.id)); });
+/* the × on a tile takes that one file out of the history (its saved reading place goes with it); a click anywhere
+   else on the tile still opens the file */
+$('#recents').addEventListener('click', e => {
+  const b = e.target.closest('.rc'); if (!b) return;
+  const x = e.target.closest('.rc-x');
+  if (x) { const n = nodeOf(b.dataset.id); if (n && n.real) dropRecent(n.path); return; }
+  openNode(nodeOf(b.dataset.id));
+});
+$('#recents').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const x = e.target.closest('.rc-x'); if (!x) return;
+  e.preventDefault(); const n = nodeOf(x.closest('.rc').dataset.id); if (n && n.real) dropRecent(n.path);
+});
 $('#recents').addEventListener('contextmenu', e => { const b = e.target.closest('.rc'); if (!b) return; const n = nodeOf(b.dataset.id); if (!n) return; e.preventDefault(); openCtx(...ctxPoint(e, b), n); });
 $('#hmCont').addEventListener('click', async e => {
   const b = e.target.closest('[data-cont]'); if (!b) return;
@@ -3374,7 +3401,7 @@ function palItems(q) {
     !NATIVE && { g: G_ACTS, t: t('Simulate right-click › Open with StellarVisor'), path: t('{name} in focus mode', { name: t('Welcome.md') }), ic: 'expand', run: () => openFocusNode(R.nodeByName('Welcome.md')) },
     { g: G_ACTS, t: t('Settings'), ic: 'gear', small: 'Ctrl ,', run: () => R.openSettings() },
     { g: G_ACTS, t: R.settings.sounds ? t('Mute the sounds') : t('Turn on the sounds'), ic: R.settings.sounds ? 'soundOff' : 'soundOn', run: toggleSound },
-    NATIVE && { g: G_ACTS, t: t('Clear the recent list'), ic: 'trash', run: () => { R.save('sr.recent', []); forgetPos(); paintRecents(); toast(t('Recent list cleared'), { sound: 'delete' }); } },
+    NATIVE && { g: G_ACTS, t: t('Clear the recent list'), ic: 'trash', run: () => { const undo = clearRecents(); toast(t('Recent list cleared'), { sound: 'delete', action: t('Undo'), onAction: undo }); } },
     !NATIVE && { g: G_ACTS, t: t('Reset the preview'), ic: 'refresh', run: () => { ['sr.exView', 'sr.out2', 'sr.zoom', 'sr.sheet', 'sr.paged'].forEach(k => localStorage.removeItem(k)); location.href = location.pathname; } },
   ].filter(Boolean);
   const file = (n, g = t('Files'), when) => { const need = needs(n); return { g, t: n.name, path: where(n), fi: R.fileIcon(n.name), small: need ? t('Coming soon: {name}', { name: need.later || need.name }) : when || n.ago, run: () => openNode(n, { focus }) }; };
