@@ -37,7 +37,7 @@ Priorities were set by the owner on 2026-12-10.
 6. (#5) **Linux integration**: system GTK themes / dark mode, notifications, file dialogs, mime associations
    (xdg-open).
 7. (#6) **History management**: remove one history entry; clear the whole history in one click. Small; a good
-   candidate to ever be offered to the original later.
+   candidate to ever be offered to the original later. — done, commit 7a6351c.
 8. (#7) **Renderer exploration** (research, not a promise): whether the GUI renderer itself should be revisited
    for the Linux/NixOS build — a native GUI instead of the webkit2gtk webview. This touches every viewer at
    once, so it is decided by a short investigation, not committed up front.
