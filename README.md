@@ -1,5 +1,7 @@
 <div align="center">
 
+> **Maintained fork** of [estebanarosemena/StellarVisor](https://github.com/estebanarosemena/StellarVisor), rebuilt for NixOS: native build via `flake.nix`, no bundled legacy stack.
+
 # 🪐 StellarVisor
 
 **A very light reader and editor for your files.**
