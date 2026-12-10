@@ -22,3 +22,6 @@ build/installer-assets/
 dist/
 
 .claude/worktrees/
+
+# Nix: the symlink `nix build` leaves in the repo root
+result
