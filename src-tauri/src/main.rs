@@ -6,6 +6,7 @@
 
 mod community;
 mod media;
+mod paths;
 mod photo;
 mod sound;
 mod update;
@@ -747,6 +748,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![startup_file, places, list_dir, stat, read_text, read_bytes, write_text, write_bytes, pick_save, pick_folder, search, reveal, sound::play_sound, sound::preload_sounds, community::community_list, community::community_install, community::community_remove, media::media_token, update::update_check, update::update_download, update::update_state, update::update_cancel, update::update_staged, update::update_install, update::update_after, photo::photo_decode])
         .setup(|app| {
+            paths::migrate_legacy();
             update::cleanup(app.handle().clone());
             if let Some(w) = app.get_webview_window("main") {
                 media_cors(&w);

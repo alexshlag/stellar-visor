@@ -73,7 +73,7 @@
 #define AppExe "stellarvisor.exe"
 #define AppUrl "https://github.com/estebanarosemena/StellarVisor"
 ; the app's identifier (src-tauri/tauri.conf.json): its shortcuts' AppUserModelID and the folder of its data
-#define AppId "com.estebanarosemena.stellarvisor"
+#define AppId "stellar-visor"
 #define A "..\build\installer-assets\"
 ; the PDF thumbnail handler (packaging/thumbs): its file and its class, the same GUID as CLSID_PDF_THUMBNAILS in
 ; packaging/thumbs/src/lib.rs (change both or none). Braces are doubled where Inno would read them as a constant.
