@@ -26,26 +26,26 @@ decisions, its own design direction, and features the original does not have.
 
 Priorities were set by the owner on 2026-12-10.
 
-1. **Starfield off by default** (design already sketched in the repo's history).
-2. **Installable on NixOS**: `flake app` / `nix run`, not just a dev shell. Today flake.nix provides only
+1. **Starfield off by default** — done, commit a676312 (design already sketched in the repo's history).
+2. (#1) **Installable on NixOS**: `flake app` / `nix run`, not just a dev shell. Today flake.nix provides only
    `devShells`; a packaged app output is missing.
-3. **Native Wayland, no XWayland.** The current build pulls X11 pieces (x11-dl: Xcursor, Xrandr); the
+3. (#2) **Native Wayland, no XWayland.** The current build pulls X11 pieces (x11-dl: Xcursor, Xrandr); the
    Wayland path must become the real one.
-4. **Library audit**: review versions and analogues in nixpkgs for everything the app links against.
-5. **Performance**: start-up speed, memory use, smooth scrolling of large documents — with measurable
+4. (#3) **Library audit**: review versions and analogues in nixpkgs for everything the app links against.
+5. (#4) **Performance**: start-up speed, memory use, smooth scrolling of large documents — with measurable
    criteria defined first (open task).
-6. **Linux integration**: system GTK themes / dark mode, notifications, file dialogs, mime associations
+6. (#5) **Linux integration**: system GTK themes / dark mode, notifications, file dialogs, mime associations
    (xdg-open).
-7. **History management**: remove one history entry; clear the whole history in one click. Small; a good
+7. (#6) **History management**: remove one history entry; clear the whole history in one click. Small; a good
    candidate to ever be offered to the original later.
-8. **Renderer exploration** (research, not a promise): whether the GUI renderer itself should be revisited
+8. (#7) **Renderer exploration** (research, not a promise): whether the GUI renderer itself should be revisited
    for the Linux/NixOS build — a native GUI instead of the webkit2gtk webview. This touches every viewer at
    once, so it is decided by a short investigation, not committed up front.
-9. **External themes** for the design system (low priority).
-10. **User-chosen palette** — implementation deferred; the principle above stands until then.
-11. **LLM chat** with context from the app UI and a conversation history. Open questions: backend choice
+9. (#8) **External themes** for the design system (low priority).
+10. (#9) **User-chosen palette** — implementation deferred; the principle above stands until then.
+11. (#10) **LLM chat** with context from the app UI and a conversation history. Open questions: backend choice
     (local server vs API) and how it squares with PRIVACY.md when document content leaves the machine.
-12. **Network clipboard** shared between users of the app, primarily on a local network. Needs a discovery
+12. (#11) **Network clipboard** shared between users of the app, primarily on a local network. Needs a discovery
     protocol (mDNS) and a decision on encryption.
 
 ## Open questions
