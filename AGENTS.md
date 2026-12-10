@@ -50,8 +50,9 @@ installed per-user via Home Manager). Full detail: **`docs/nixos-install.md`**. 
 - The live `nh os switch` is the user's; the agent prepares and verifies (`nix build`,
   `nh os test`), never switches.
 
-The installed copy currently shows errors on the system while the repo runs cleanly —
-see the Status section of `docs/nixos-install.md` before assuming either side is broken.
+The installed copy currently shows errors on the system although the repo runs cleanly —
+that is an **open defect**, not a settled question: a clean repo run does not clear the
+system install. See the Status section of `docs/nixos-install.md`.
 
 ## Rules that bind every change
 

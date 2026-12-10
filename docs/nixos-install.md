@@ -32,6 +32,10 @@ The rule (same as the nixos config's AGENTS.md and the vot-local project):
 
 ## Status
 
-Installed on the system, but **currently showing errors there**. From this repo it builds
-and runs cleanly (`nix develop`, `./run.sh`). The cause of the system-side errors is under
-investigation — the repo is the source of truth; diagnose before changing either side.
+Installed on the system, but **currently showing errors there** — an open defect under
+investigation. A clean run from this repo (`nix develop`, `./run.sh`) does **not** clear
+the system install: the repo is the source of truth for *what* the system should run,
+not proof that it does. The system-side error lives in the difference between the two
+environments (store paths, the GStreamer wrapper, the XDG user zone, Wayland versus the
+dev shell) or in a stale pinned commit — diagnose it on the system's own terms before
+changing either side.
