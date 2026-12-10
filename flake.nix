@@ -1,8 +1,9 @@
-# StellarVisor · the build environment. Everything the engine links against at
-# build time and runs against at run time, straight from nixpkgs: the webview
-# (webkit2gtk crate 2.0 = webkit2gtk-4.1), the GTK stack under it, alsa (rodio's
-# output) and dbus (the single-instance lock), and GStreamer, through which
-# WebKitGTK plays sound and film. No AppImage, no bundled older WebKit.
+# StellarVisor · the build environment and the packaged app (issue #1). Everything the engine
+# links against at build time and runs against at run time, straight from nixpkgs: the webview
+# (webkit2gtk crate 2.0 = webkit2gtk-4.1), the GTK stack under it, alsa (rodio's output) and dbus
+# (the single-instance lock), and GStreamer, through which WebKitGTK plays sound and film.
+# `nix develop` gives the build shell; `nix build` / `nix run .#default` the packaged app.
+# No AppImage, no bundled older WebKit.
 {
   description = "StellarVisor build environment (Tauri 2 on NixOS)";
 
@@ -14,6 +15,17 @@
       pkgs = nixpkgs.legacyPackages.${system};
       lib = pkgs.lib;
 
+      # GStreamer: WebKitGTK plays sound and film through it. The packaged app is told to scan these
+      # plugin directories at run time (the wrapper below); bad carries the decoders WebKit needs
+      # beyond base, good and ugly.
+      gstPlugins = with pkgs.gst_all_1; [
+        gstreamer
+        gst-plugins-base
+        gst-plugins-good
+        gst-plugins-ugly
+        gst-plugins-bad
+      ];
+
       buildInputs = with pkgs; [
         # the webview and the GTK stack under it
         webkitgtk_4_1
@@ -24,21 +36,64 @@
         alsa-lib
         dbus
         # the X11 pieces x11-dl opens at run time
-        xorg.libX11
-        xorg.libXcursor
-        xorg.libXrandr
+        libx11
+        libxcursor
+        libxrandr
         # fonts, and the settings GTK reads
         fontconfig
         gsettings-desktop-schemas
-        # GStreamer: WebKitGTK plays sound and film through it
-        gst_all_1.gstreamer
-        gst_all_1.gst-plugins-base
-        gst_all_1.gst-plugins-good
-        gst_all_1.gst-plugins-ugly
-      ];
+      ] ++ gstPlugins;
 
       # the .pc files and the .so files live in the store, off the default search paths
       pkgConfigInputs = buildInputs ++ lib.catAttrs "dev" buildInputs;
+
+      # the GStreamer plugin directories, for the packaged app's wrapper
+      gstPluginPaths = lib.makeSearchPath "lib/gstreamer-1.0" gstPlugins;
+
+      # the app's own version, from the config tauri-build reads
+      version = (lib.importJSON ./src-tauri/tauri.conf.json).version;
+
+      # the packaged app (issue #1): `nix build` and `nix run .#default`. The Rust manifest lives
+      # under src-tauri, so the build starts there; the frontend directory the config points at
+      # travels with the whole repo.
+      package = pkgs.rustPlatform.buildRustPackage rec {
+        pname = "stellarvisor";
+        inherit version;
+
+        src = lib.cleanSourceWith {
+          src = ./.;
+          # build artifacts of earlier runs, not part of the source
+          filter = path: type:
+            let base = baseNameOf path;
+            in base != "target" && base != "node_modules" && base != "dist";
+        };
+        # flake sources unpack into a directory named "source"; cargo runs from there into src-tauri
+        sourceRoot = "source/src-tauri";
+        cargoLock.lockFile = ./src-tauri/Cargo.lock;
+
+        nativeBuildInputs = with pkgs; [
+          pkg-config
+          clang         # the linker rustc drives
+          makeWrapper   # provides wrapProgram for the postFixup below
+        ];
+        inherit buildInputs;
+
+        # the crate tests compile the whole app a second time; they run in the dev shell and CI
+        doCheck = false;
+
+        # Nix links the libraries by absolute store paths, so no LD_LIBRARY_PATH is needed; what
+        # WebKitGTK cannot find on its own is the GStreamer plugin registry
+        postFixup = ''
+          wrapProgram "$out/bin/stellarvisor" \
+            --prefix GST_PLUGIN_SYSTEM_PATH_1_0 ":" ${lib.escapeShellArg gstPluginPaths}
+        '';
+
+        meta = with pkgs.lib; {
+          description = "A very light reader and editor for your files";
+          license = licenses.gpl3Plus;
+          mainProgram = "stellarvisor";
+        };
+      };
     in {
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
@@ -63,6 +118,14 @@
           echo "  webkit:   $(pkg-config --modversion webkit2gtk-4.1 2>/dev/null || echo MISSING)"
           echo "  build:    cd src-tauri && cargo build --release, then run target/release/stellarvisor"
         '';
+      };
+
+      packages.${system}.default = package;
+
+      # `nix run .#default` / `nix run github:alexshlag/stellar-visor` launches the packaged app
+      apps.${system}.default = {
+        type = "app";
+        program = "${package}/bin/stellarvisor";
       };
     };
 }

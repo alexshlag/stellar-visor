@@ -1,5 +1,6 @@
-# Builds StellarVisor from this repository on GitHub's runners: the interface checks (tools/check.mjs), then the
-# Tauri app; on Windows its installer is StellarHub's kind (Inno Setup, packaging/StellarVisor.iss, with its artwork and
+# Builds StellarVisor from this repository on GitHub's runners: the interface checks (tools/check.mjs), the Nix package
+# (flake.nix, `nix build .#default`), then the Tauri app; on Windows its installer is StellarHub's kind (Inno Setup,
+# packaging/StellarVisor.iss, with its artwork and
 # the file-type icons drawn by tools/make_installer_assets.py) plus the portable program; on Linux .deb and .AppImage. Every push to main and
 # every pull request is built; for a version tag (v1.2.3) the installers are published as that version's release, so
 # releases are built from source on GitHub, never on a personal computer (as StellarHub's are); the maintainer adds their
@@ -42,6 +43,20 @@ jobs:
         run: |
           v=$(node -p "require('./src-tauri/tauri.conf.json').version")
           if [ "v$v" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} but the app is version $v"; exit 1; fi
+
+  # the Nix build of the same source (flake.nix): `nix build .#default` must produce the packaged app,
+  # so the flake stays honest about what a NixOS user gets (issue #1)
+  nix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+      - name: Build the flake package
+        run: nix build .#default --print-build-logs
 
   build:
     needs: check
