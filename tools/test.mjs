@@ -59,6 +59,19 @@ test('CSV export: formulas are neutralised, numbers and plain text are kept', ()
   eq(c('\t1'), "'\t1"); eq(c('\r12'), `"'\r12"`); eq(c('-'), "'-"); eq(c('- .'), "'- ."); eq(c('-1 234'), '-1 234');
 });
 const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
+/* the settings defaults and normalization (settings.js): the fork keeps the starfield but off by default (docs/fork-charter.md) */
+const settingsSrc = readFileSync(join(root, 'src/js/settings.js'), 'utf8');
+const settingsBlock = settingsSrc.slice(settingsSrc.indexOf('const S = R.settings;'), settingsSrc.indexOf('/* the colour pairs'));
+await test('settings: a fresh install gets the starfield off by default', () => {
+  R.settings = {};
+  vm.runInContext(`{${settingsBlock}}`, ctx);
+  ok(R.settings.stars === false, `a fresh install has stars: ${JSON.stringify(R.settings.stars)}`);
+});
+await test('settings: a saved stars choice survives normalization', () => {
+  R.settings = { stars: true };
+  vm.runInContext(`{${settingsBlock}}`, ctx);
+  ok(R.settings.stars === true, `a saved stars: true became ${JSON.stringify(R.settings.stars)}`);
+});
 /* the budgets of the checks that guard against hangs (quadratic work, a parser walking on for ever) are counted in the
    time this process spent working (its CPU time, all its threads), or the time on the clock when that is less. When
    other programs share the cores (a busy CI runner, several builds at once) the clock runs on while this process waits

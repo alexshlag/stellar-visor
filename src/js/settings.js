@@ -7,7 +7,7 @@ const { $, $$, esc, ic, anim, assemble, EASE, toast, t } = R;
 const S = R.settings;
 const DEF = {
   mode: 'dark', theme: 'deep', accent: '#FF7A66', accent2: '#9ED6FF', zoom: 'auto', density: 'comfortable', corners: 'mid', panelAlpha: 1.75,
-  stars: true, starCount: 240, starSpeed: 1, starBright: 1, twinkle: true, shooting: true, nebula: 1,
+  stars: false, starCount: 240, starSpeed: 1, starBright: 1, twinkle: true, shooting: true, nebula: 1,
   intensity: 'max', animSpeed: 1, parallax: true, lite: false,
   sounds: true, volume: .7, soundUi: true, soundAlerts: true, soundTasks: true, soundSystem: true,
   startView: 'home', keepWindow: true,

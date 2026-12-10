@@ -2,6 +2,8 @@
 
 Date: 2026-12-10
 
+> **Superseded:** the fork interview decision ([docs/fork-charter.md](../../fork-charter.md), task F) keeps the starfield **off by default** instead of removing it. See the plan's banner for what was implemented.
+
 ## Intent and why
 
 The animated starfield canvas behind the glass panels is the source of the

@@ -1,5 +1,7 @@
 # Remove the starfield — Implementation Plan
 
+> **Superseded:** the fork interview decision ([docs/fork-charter.md](../../fork-charter.md), task F) keeps the starfield **off by default** instead of removing it. Implemented as the flipped `stars` default in `src/js/settings.js`, covered by tests in `tools/test.mjs`. Kept for history; do not implement.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Remove the animated starfield canvas, its settings and its copy from StellarVisor, leaving the current Mac-style interface on the existing `.atmo` gradient.
