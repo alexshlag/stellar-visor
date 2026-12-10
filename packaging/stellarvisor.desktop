@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=StellarVisor
+Comment=A very light reader and editor for your files
+Exec=stellarvisor %F
+Icon=stellarvisor
+Terminal=false
+Categories=Utility;
+StartupWMClass=stellarvisor
+Keywords=files;reader;editor;markdown;pdf;books;comics;music;video;

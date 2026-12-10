@@ -90,6 +90,18 @@
         # reports a garbage viewport, rendering the UI as bare HTML.
         GST_PLUGIN_SYSTEM_PATH_1_0 = gstPluginPaths;
 
+        # The desktop entry and the icons, so a launcher finds the app and the window manager groups
+        # its window with the entry. share/applications reaches the launcher through XDG_DATA_DIRS (the
+        # user profile's share dir), and the hicolor icons are what Icon=stellarvisor resolves to.
+        # StartupWMClass is the App ID the window really carries, so niri pairs window and entry.
+        postInstall = ''
+          install -Dm644 ../packaging/stellarvisor.desktop "$out/share/applications/stellarvisor.desktop"
+          install -Dm644 icons/32x32.png "$out/share/icons/hicolor/32x32/apps/stellarvisor.png"
+          install -Dm644 icons/64x64.png "$out/share/icons/hicolor/64x64/apps/stellarvisor.png"
+          install -Dm644 icons/128x128.png "$out/share/icons/hicolor/128x128/apps/stellarvisor.png"
+          install -Dm644 app-icon.png "$out/share/icons/hicolor/1024x1024/apps/stellarvisor.png"
+        '';
+
         meta = with pkgs.lib; {
           description = "A very light reader and editor for your files";
           license = licenses.gpl3Plus;
