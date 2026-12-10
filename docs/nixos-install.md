@@ -32,10 +32,16 @@ The rule (same as the nixos config's AGENTS.md and the vot-local project):
 
 ## Status
 
-Installed on the system, but **currently showing errors there** — an open defect under
-investigation. A clean run from this repo (`nix develop`, `./run.sh`) does **not** clear
-the system install: the repo is the source of truth for *what* the system should run,
-not proof that it does. The system-side error lives in the difference between the two
-environments (store paths, the GStreamer wrapper, the XDG user zone, Wayland versus the
-dev shell) or in a stale pinned commit — diagnose it on the system's own terms before
-changing either side.
+Installed on the system. The bare-HTML defect that was open here is **resolved**.
+
+The packaged binary was not gapps-wrapped, so it ran with the ambient `XDG_DATA_DIRS`,
+which on this system carries no directory holding `glib-2.0/schemas/gschemas.compiled`.
+GLib found no GSettings schema, WebKitGTK came up with a garbage viewport, and the window
+rendered as bare HTML — while the same binary run from the dev shell looked fine, because
+that shell exports schema-bearing paths. `flake.nix` now uses `wrapGAppsHook3`, which
+prefixes `XDG_DATA_DIRS` with the schema dirs of the build inputs and adds the dconf GIO
+module, the gdk-pixbuf loader path, and the GStreamer plugin paths (the hook picks up
+`GST_PLUGIN_SYSTEM_PATH_1_0` on its own, so the manual `wrapProgram` is gone).
+
+Verified on the system: the packaged binary renders the full UI when launched from a
+plain user terminal (`XDG_DATA_DIRS` without schemas).

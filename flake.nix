@@ -73,20 +73,22 @@
 
         nativeBuildInputs = with pkgs; [
           pkg-config
-          clang         # the linker rustc drives
-          makeWrapper   # provides wrapProgram for the postFixup below
+          clang           # the linker rustc drives
+          wrapGAppsHook3  # wraps the binary; see the note below
         ];
         inherit buildInputs;
 
         # the crate tests compile the whole app a second time; they run in the dev shell and CI
         doCheck = false;
 
-        # Nix links the libraries by absolute store paths, so no LD_LIBRARY_PATH is needed; what
-        # WebKitGTK cannot find on its own is the GStreamer plugin registry
-        postFixup = ''
-          wrapProgram "$out/bin/stellarvisor" \
-            --prefix GST_PLUGIN_SYSTEM_PATH_1_0 ":" ${lib.escapeShellArg gstPluginPaths}
-        '';
+        # The gapps hook is what makes the packaged binary usable from a terminal. It prefixes
+        # XDG_DATA_DIRS with the GSettings schema dirs of the build inputs (gsettings-desktop-schemas,
+        # gtk3, pipewire), adds the dconf GIO module and the gdk-pixbuf loader path, and picks up
+        # GST_PLUGIN_SYSTEM_PATH_1_0 on its own - so no manual wrapProgram is needed here. GLib looks
+        # for glib-2.0/schemas/gschemas.compiled inside XDG_DATA_DIRS; without the hook the binary
+        # finds no schema at all on a system that has no global schema dir, and WebKitGTK then
+        # reports a garbage viewport, rendering the UI as bare HTML.
+        GST_PLUGIN_SYSTEM_PATH_1_0 = gstPluginPaths;
 
         meta = with pkgs.lib; {
           description = "A very light reader and editor for your files";
