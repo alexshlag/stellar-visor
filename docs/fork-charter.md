@@ -27,10 +27,10 @@ decisions, its own design direction, and features the original does not have.
 Priorities were set by the owner on 2026-12-10.
 
 1. **Starfield off by default** — done, commit a676312 (design already sketched in the repo's history).
-2. (#1) **Installable on NixOS**: `flake app` / `nix run`, not just a dev shell. Today flake.nix provides only
-   `devShells`; a packaged app output is missing. Preceded by (#12): the paths — the core is system-wide,
-   everything writable is user-zone (identifier renamed to `stellar-visor`, one-time migration of the old
-   directory; ADR 0002).
+2. (#1) **Installable on NixOS**: `flake app` / `nix run`, not just a dev shell. — done, commit 4dc24cf
+   (packaged app output plus a CI job that builds it). Paths from (#12) are in place first, commit 62125db:
+   the core is system-wide, everything writable is user-zone (identifier `stellar-visor`, one-time migration
+   of the old directory; ADR 0002).
 3. (#2) **Native Wayland, no XWayland.** The current build pulls X11 pieces (x11-dl: Xcursor, Xrandr); the
    Wayland path must become the real one.
 4. (#3) **Library audit**: review versions and analogues in nixpkgs for everything the app links against.
