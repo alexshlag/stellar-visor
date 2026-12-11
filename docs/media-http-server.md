@@ -1,7 +1,10 @@
 # Media over a local HTTP server — handoff note
 
-Status: **research and decisions done, implementation not started.** This note is the
-handoff for the next session. Work below is the plan, not yet code.
+Status: **done.** Implemented as planned below: `src-tauri/src/media_server.rs` (axum on 127.0.0.1:0,
+every request handed to `media::serve`), the `media_origin` command, the origin folded into `mediaReady`
+in `src/js/native.js`, `http://127.0.0.1:*` in the CSP, `gst-libav` in `flake.nix`, and the misleading
+message removed from `src/js/audio.js`. Verified: `cargo check`, `tools/check.mjs`, `tools/test.mjs` (231).
+This note is kept as the record of the root cause and the decisions.
 
 ## The task
 

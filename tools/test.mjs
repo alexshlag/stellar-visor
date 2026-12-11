@@ -1242,12 +1242,16 @@ await test('markdown leaves a mermaid block to js/diagram.js, as escaped text', 
     const all = [...mod('audio').ext, ...mod('video').ext];
     const nat = readFileSync(join(root, 'src/js/native.js'), 'utf8');
     for (const e of all) ok(nat.includes(`'${e}'`), `the Open dialog misses .${e}`);
-    ok(/mediaUrl: path =>/.test(nat) && nat.includes("'http://media.localhost'") && nat.includes("'media://localhost'"), 'R.native.mediaUrl');
+    /* the origin comes from the engine (`media_origin`): a local HTTP server on Linux, the custom scheme's
+       spellings on Windows and macOS (src-tauri/src/media_server.rs) — native.js holds no UA sniffing */
+    ok(/mediaUrl: path =>/.test(nat) && nat.includes("invoke('media_origin')") && nat.includes('mediaBase'), 'R.native.mediaUrl');
+    const srv = readFileSync(join(root, 'src-tauri/src/media_server.rs'), 'utf8');
+    ok(srv.includes('http://127.0.0.1:') && srv.includes('http://media.localhost') && srv.includes('media://localhost'), 'media_server.rs has no per-OS media origin');
     const conf = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8'));
     const fa = name => (conf.bundle.fileAssociations.find(a => a.name === name) || {}).ext || [];
     ok(same(fa('StellarVisor.Audio'), mod('audio').ext) && same(fa('StellarVisor.Video'), mod('video').ext), 'tauri.conf.json fileAssociations');
     const csp = Object.fromEntries(conf.app.security.csp.split(';').map(d => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
-    for (const d of ['media-src', 'connect-src', 'img-src']) ok(csp[d].includes('http://media.localhost') && csp[d].includes('media:'), `${d} does not allow the media scheme`);
+    for (const d of ['media-src', 'connect-src', 'img-src']) ok(csp[d].includes('http://media.localhost') && csp[d].includes('media:') && csp[d].includes('http://127.0.0.1:*'), `${d} does not allow the media scheme`);
     ok(csp['media-src'].includes('blob:'), 'media-src does not allow blob:');
     const iss = readFileSync(join(root, 'packaging/StellarVisor.iss'), 'utf8');
     for (const [id, kind] of [['audio', 'Audio'], ['video', 'Video']]) {

@@ -25,6 +25,11 @@ rodio = { version = "0.20", default-features = false, features = ["vorbis"] }
 ureq = { version = "2.12", default-features = false, features = ["tls"] }  # rustls: HTTPS with no system OpenSSL
 sha2 = "0.10"
 ed25519-compact = { version = "2", default-features = false }
+# the Linux media server (src/media_server.rs): WebKitGTK's player accepts only allow-listed URI schemes
+# (blob, data, file, http, https), so media goes over a local HTTP server instead of the media:// scheme.
+# axum serves it; tokio's "net" is the listener it binds (docs/media-http-server.md)
+axum = "0.8"
+tokio = { version = "1", features = ["net"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }

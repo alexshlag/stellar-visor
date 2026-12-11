@@ -6,6 +6,7 @@
 
 mod community;
 mod media;
+mod media_server;
 mod paths;
 mod photo;
 mod sound;
@@ -746,10 +747,16 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol("media", |_ctx, req, responder| {
             let _ = tauri::async_runtime::spawn_blocking(move || responder.respond(media::serve(&req)));
         })
-        .invoke_handler(tauri::generate_handler![startup_file, places, list_dir, stat, read_text, read_bytes, write_text, write_bytes, pick_save, pick_folder, search, reveal, sound::play_sound, sound::preload_sounds, community::community_list, community::community_install, community::community_remove, media::media_token, update::update_check, update::update_download, update::update_state, update::update_cancel, update::update_staged, update::update_install, update::update_after, photo::photo_decode])
+        .invoke_handler(tauri::generate_handler![startup_file, places, list_dir, stat, read_text, read_bytes, write_text, write_bytes, pick_save, pick_folder, search, reveal, sound::play_sound, sound::preload_sounds, community::community_list, community::community_install, community::community_remove, media::media_token, media_server::media_origin, update::update_check, update::update_download, update::update_state, update::update_cancel, update::update_staged, update::update_install, update::update_after, photo::photo_decode])
         .setup(|app| {
             paths::migrate_legacy();
             update::cleanup(app.handle().clone());
+            /* Linux: WebKitGTK's player only accepts allow-listed URI schemes (blob, data, file, http, https),
+               so media goes over a local HTTP server instead of the media:// scheme (media_server.rs) */
+            #[cfg(target_os = "linux")]
+            if let Err(e) = media_server::start() {
+                eprintln!("stellarvisor: the media server could not start: {e}");
+            }
             if let Some(w) = app.get_webview_window("main") {
                 media_cors(&w);
                 show_later(w);

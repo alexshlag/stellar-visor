@@ -17,13 +17,14 @@
 
       # GStreamer: WebKitGTK plays sound and film through it. The packaged app is told to scan these
       # plugin directories at run time (the wrapper below); bad carries the decoders WebKit needs
-      # beyond base, good and ugly.
+      # beyond base, good and ugly. gst-libav adds the decoders for H.264/H.265.
       gstPlugins = with pkgs.gst_all_1; [
         gstreamer
         gst-plugins-base
         gst-plugins-good
         gst-plugins-ugly
         gst-plugins-bad
+        gst-libav
       ];
 
       buildInputs = with pkgs; [

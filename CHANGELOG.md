@@ -3,6 +3,17 @@
 All notable changes to StellarVisor. Versions follow [Semantic Versioning](https://semver.org): small fixes are
 patches (1.0.x), new things and medium changes are minor versions (1.x.0), and a big step is a major version (2.0.0).
 
+## [Unreleased]
+
+### Fixed
+- **Linux:** music and films play again. WebKitGTK's player only accepts the URI schemes on its allow-list
+  (blob, data, file, http, https) and refused the app's `media://` scheme, so every file failed before GStreamer
+  even started. The engine now serves the same files (same token, ranges and CORS) over a local HTTP server on
+  127.0.0.1, and the pages ask it where media lives (the `media_origin` command). The decoders the package was
+  missing (`gst-libav`: H.264/H.265, AAC, Matroska) ship with it, and the "install the GStreamer plugins"
+  message is gone — a file that still doesn't play is damaged or in a format no decoder here covers
+  (docs/media-http-server.md).
+
 ## [2.2.0] - 2026-12-05
 
 Twelve new viewers and almost two hundred more kinds of file (43 viewers, more than 350 kinds): Excel and LibreOffice

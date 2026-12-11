@@ -20,11 +20,16 @@ const filters = () => {
   const ext = [...new Set(R.MODS.flatMap(m => m.ext || []))].filter(e => /^[a-z0-9]+$/i.test(e) && R.kindFor(`x.${e}`));
   return ext.length ? [{ name: FILTERS[0].name, extensions: [...new Set([...FILTERS[0].extensions, ...ext])] }, FILTERS[1]] : FILTERS;
 };
-/* WebView2 (Windows) serves a custom scheme as http://<scheme>.localhost; WebKit as <scheme>://localhost */
-const MEDIA_BASE = /Windows/.test(navigator.userAgent) ? 'http://media.localhost' : 'media://localhost';
+/* Where media is served from, answered by the engine (the `media_origin` command): a local HTTP server on
+   Linux (media_server.rs — WebKitGTK's player only accepts allow-listed schemes: blob, data, file, http,
+   https), WebView2's spelling of the custom scheme on Windows (http://media.localhost), the scheme itself
+   on macOS (media://localhost). No UA sniffing: the engine knows its own scheme. */
+let mediaBase = '';
 /* the media scheme's token for this run (media.rs): only URLs made here name files */
 let mediaTok = '';
-const mediaReady = invoke('media_token').then(t => { mediaTok = String(t || ''); }).catch(() => {});
+const mediaReady = Promise.all([invoke('media_token'), invoke('media_origin')])
+  .then(([tok, origin]) => { mediaTok = String(tok || ''); mediaBase = String(origin || ''); })
+  .catch(() => {});
 let winFitted = false;  /* the window is shaped like a picture opened from Windows (win.fitTo) */
 R.native = {
   places: () => invoke('places'),
@@ -32,10 +37,10 @@ R.native = {
   stat: path => invoke('stat', { path }),
   read: path => invoke('read_text', { path }),
   bytes: path => invoke('read_bytes', { path }),
-  /* music and films are never read whole: a URL of the engine's media scheme (src-tauri/src/media.rs) that <audio>,
-     <video> and fetch() read by ranges. Absolute paths of audio, video, subtitle, lyrics and picture files only; it
+  /* music and films are never read whole: a URL of the engine's media server (src-tauri/src/media.rs,
+     served over http on Linux — media_server.rs) that <audio>, <video> and fetch() read by ranges. Absolute paths of audio, video, subtitle, lyrics and picture files only; it
      answers the app's pages with CORS, so a <video crossorigin="anonymous"> can be drawn on a canvas */
-  mediaUrl: path => `${MEDIA_BASE}/${mediaTok}/${encodeURIComponent(path)}`,
+  mediaUrl: path => `${mediaBase}/${mediaTok}/${encodeURIComponent(path)}`,
   mediaReady,
   write: (path, text, bom = false, crlf = false) => invoke('write_text', { path, text, bom, crlf }),
   /* bytes go as the raw body (no JSON array of numbers); the path as an ASCII header */

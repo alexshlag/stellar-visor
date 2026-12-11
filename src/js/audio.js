@@ -796,7 +796,9 @@ function cantPlay(T, err) {
   const f = (T.I && T.I.fmt) || extOf(T.name).toUpperCase();
   if (err && err.code === 2) return t("The song couldn't be read from the disk.");
   if (/^(WMA|AIFF|AMR|AC-3|E-AC-3|ALAC|MP1)$/.test(f)) return t("This system can't play {fmt} files. Convert it to MP3, AAC, FLAC or Opus to listen to it here.", { fmt: f });
-  if (/Linux/i.test(navigator.userAgent)) return t("This system can't play this file. On Linux, install the GStreamer plugins (gst-plugins-good, -bad and -ugly, or gst-libav) and open it again.");
+  /* no "install the GStreamer plugins" branch: the plugins ship with the package, and playback used to fail on
+     every file for another reason (the media:// scheme, docs/media-http-server.md) — a file that still doesn't
+     play is damaged or in a format no decoder here covers, which the message below says */
   return t("This system can't play this file. It may be damaged, or its codec isn't installed.");
 }
 function setSrc(T, auto, at = 0) {
