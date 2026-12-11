@@ -8,9 +8,10 @@
 //! and the pages ask the engine (`media_origin`) which base URL to use.
 //!
 //! The server is a thin shell: every request (GET, HEAD, OPTIONS — the body is never read) is handed
-//! to media::serve on a blocking thread and its answer is passed straight back. Windows and macOS
-//! keep their custom schemes (WebView2 spells it http://media.localhost, WebKit media://localhost);
-//! only `media_origin` exists there, and only on Linux does the server run.
+//! to media::serve on a blocking thread and its answer is passed straight back. It runs on its own
+//! thread with its own tokio runtime (see `start`). Windows and macOS keep their custom schemes
+//! (WebView2 spells it http://media.localhost, WebKit media://localhost); only `media_origin`
+//! exists there, and only on Linux does the server run.
 
 #[cfg(target_os = "linux")]
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -57,7 +58,7 @@ mod server {
     async fn handle(req: AxumRequest) -> AxumResponse {
         let (parts, _body) = req.into_parts();
         let req = HttpRequest::from_parts(parts, Vec::new());
-        let resp = match tauri::async_runtime::spawn_blocking(move || crate::media::serve(&req)).await {
+        let resp = match tokio::task::spawn_blocking(move || crate::media::serve(&req)).await {
             Ok(resp) => resp,
             Err(_) => {
                 let mut resp = HttpResponse::new(Vec::new());
@@ -73,24 +74,46 @@ mod server {
     }
 
     /// Bind 127.0.0.1:0 — the OS picks a free port, so there is no fixed port to collide with —
-    /// remember it for `media_origin`, and serve until the process ends. Called from the setup
-    /// callback; a failure here is logged, not fatal (the pages then get no media, as before).
-    /// Everything tokio-related happens inside the spawned task: setup runs outside the runtime
-    /// context, and `from_std` and `axum::serve` both need one (`tauri::async_runtime` supplies it).
+    /// remember it for `media_origin`, and serve until the process ends.
+    ///
+    /// The server runs on its own thread with its own tokio runtime, not as a task on the engine's
+    /// runtime: an earlier version served from a `tauri::async_runtime` task and accepted only the
+    /// first connection — every later one hung (the player's keep-alive connection kept working, so
+    /// the first track played but the second never started). A dedicated runtime keeps the accept
+    /// loop, the socket registration and the blocking pool self-contained, clear of whatever the
+    /// engine's runtime is doing. The port is stored before the thread starts, so `media_origin`
+    /// never sees a half-bound server. A failure here is logged, not fatal (the pages then get no
+    /// media, as before).
     pub fn start() -> std::io::Result<()> {
         let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
         let port = listener.local_addr()?.port();
         PORT.store(usize::from(port), Ordering::Relaxed);
-        tauri::async_runtime::spawn(async move {
-            let Ok(tokio_listener) = tokio::net::TcpListener::from_std(listener) else {
-                eprintln!("stellarvisor: the media server could not take the socket");
-                return;
-            };
-            let app = Router::new().fallback(handle);
-            if let Err(e) = axum::serve(tokio_listener, app).await {
-                eprintln!("stellarvisor: the media server stopped: {e}");
-            }
-        });
+        std::thread::Builder::new()
+            .name("media-server".into())
+            .spawn(move || {
+                let rt = match tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(2)
+                    .enable_all()
+                    .build()
+                {
+                    Ok(rt) => rt,
+                    Err(e) => {
+                        eprintln!("stellarvisor: the media server runtime failed: {e}");
+                        return;
+                    }
+                };
+                if let Err(e) = rt.block_on(async move {
+                    let tokio_listener = tokio::net::TcpListener::from_std(listener)
+                        .map_err(|e| format!("socket: {e}"))?;
+                    eprintln!("stellarvisor: media server on port {port}");
+                    let app = Router::new().fallback(handle);
+                    axum::serve(tokio_listener, app)
+                        .await
+                        .map_err(|e| format!("serve: {e}"))
+                }) {
+                    eprintln!("stellarvisor: the media server stopped: {e}");
+                }
+            })?;
         Ok(())
     }
 }
