@@ -1,7 +1,11 @@
 # Ticket: video playback on Linux/NixOS
 
 Status: **open** — the green fill is fixed (see Fix); the stall reproduced on
-2026-12-12 and H2 is ruled out (see Results). H3 and H4 are the next experiments.
+2026-12-12 and H2 is ruled out (see Results). H3 has since been run and H4 is
+refuted (see Results); the way to a fix is now charted as a map:
+**[Wayfinder: the video stall — find the cause and the fix](https://github.com/alexshlag/stellar-visor/issues/13)**.
+That map is the canonical artifact from here; this file is the record of the
+diagnosis sessions and the facts they established.
 Created 2026-12-12 from the diagnosis session of 2026-12-11
 (`2026-12-11T23-11-48`, transcript in the session log). The session gathered
 facts but ended before a fix; the loop it fell into is recorded in the global
@@ -78,7 +82,23 @@ only if H1/H2 do not explain the stall.
   exited on its own. The stall offset differs again (15867904, against 15986688 /
   5402624 / 18264331 in earlier runs) — non-deterministic, as recorded above. QOS
   messages during the short playback show dropped buffers and 30–90 ms jitter.
-- H3, H4 — not tested; they are now the remaining candidates for the stall.
+- **H3 — RUN (2026-12-12, session `2026-12-12T05-32-44`).** `curl` against the live
+  server fetched the whole file (`resp 200 len 53761910`) and all 13 open-range
+  chunks (`/tmp/sv-h3.log`), while the player stopped after one. The session's
+  conclusion — "the stall is player-side, the server is not at fault" — was too
+  fast: `curl` re-requests, the player does not. The server's answer is legal but
+  the client reads it as the end of the stream.
+- **H4 — REFUTED (2026-12-12).** The faststart copy `/tmp/sv-test-fs.mp4` (moov moved
+  to the front) also stalls, at offset 18693387 (`/tmp/sv-h4.log`). The moov's
+  position is not the cause.
+- **The mechanism (research, 2026-12-12).** WebKitGTK fetches HTTP video through its
+  own `WebKitWebSrc`, which takes the stream length from `Content-Length`, never from
+  `Content-Range`, and sets `doesHaveEOS` unconditionally when the chunk completes.
+  With the `CHUNK` cap the player computes `Content-Length + a` — the end of the
+  *chunk* — and ends the stream there. `15867904 + 4194304 = 20062208` bytes ≈ 50 s of
+  135 s, against the observed EOS at ~41 s. Whether this explains the non-determinism
+  is the open question (map ticket "Does the WebKitWebSrc mechanism hold in the
+  shipped WebKit, and does it explain the non-determinism?").
 
 ## Fix
 
@@ -93,6 +113,8 @@ only if H1/H2 do not explain the stall.
 
 - Request/token logging is committed (90ddae2).
 - The green-fill fix is committed; the video defect is closed for the green fill.
-- H2 ruled out (2026-12-12): the packaged app uses `avdec_h264`. The stall remains
-  open and has reproduced; H3 (player-side vs server-side) and H4 (WebKit download
-  buffer vs MP4 layout) are the next experiments.
+- H2 ruled out (2026-12-12): the packaged app uses `avdec_h264`.
+- H3 run and H4 refuted (2026-12-12, see Results). The stall remains open.
+- The way forward is charted: **[Wayfinder: the video stall — find the cause and the
+  fix](https://github.com/alexshlag/stellar-visor/issues/13)** is the canonical
+  artifact; its tickets carry the remaining decisions.
