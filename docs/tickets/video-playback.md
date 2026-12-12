@@ -1,0 +1,62 @@
+# Ticket: video playback on Linux/NixOS
+
+Status: **open.** Created 2026-12-12 from the diagnosis session of 2026-12-11
+(`2026-12-11T23-11-48`, transcript in the session log). The session gathered
+facts but ended before a fix; the loop it fell into is recorded in the global
+`~/.agents/AGENTS.md` (diagnosis: converge by acting).
+
+## Symptoms (user report, 2026-12-11)
+
+- Video opens: size and duration are detected, audio plays.
+- The picture is a solid green fill.
+- Playback stops at ~0:11 (first run) and ~0:21 (second run) — non-deterministic.
+- Test file: `/home/andrew/Загрузки/123.mp4` (H.264 Main, 720x1280@60fps, yuv420p,
+  ~3 Mbit/s, 135 s, 53 MB).
+
+## Facts established by the diagnosis session
+
+- System: WebKitGTK 2.54.3, GStreamer 1.28.9, NVIDIA RTX 4060 Ti, Wayland (niri).
+- The media HTTP server answers the first range request (4 MiB chunk) and then the
+  player stops requesting — the stall is visible server-side in the request log.
+- The stall offset differs between runs (15986688 vs 5402624) and matches no MP4
+  chunk boundary (stco tables checked).
+- The decoder in use is **openh264dec**, not `avdec_h264`, although the flake ships
+  `gst-libav`. "Failed to look up frame ref" warnings come from openh264dec.
+- Request/token logging instrumentation exists in `src-tauri/src/media_server.rs`
+  (uncommitted at the time of writing).
+
+## Hypotheses — verify each separately
+
+One hypothesis, one experiment, one conclusion. Do not mix them in a single run.
+
+- **H1 — green screen is the DMA-BUF renderer on NVIDIA.**
+  Experiment: run the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+  Confirmed if the green fill disappears. (Known WebKitGTK+NVIDIA issue; web search
+  in the diagnosis session supports it.)
+
+- **H2 — wrong decoder is selected (openh264dec over avdec_h264).**
+  Experiment: `gst-inspect-1.0` decoder ranks inside the same environment the app
+  runs in (nix shell vs system GStreamer); check which plugins the packaged binary
+  actually loads.
+  Confirmed if avdec_h264 is present but outranked or absent from the app's path.
+
+- **H3 — the stall is player-side, not server-side.**
+  Experiment: serve the same file with the instrumented server and drive it with
+  `curl` range requests; compare against the player's request pattern.
+  Confirmed if curl gets the full file while the player stops after one chunk.
+
+- **H4 — the stall offset comes from WebKit's download buffer, not the MP4 layout.**
+  Experiment: re-test with a file whose moov is at the front (faststart); observe
+  whether the offset pattern changes.
+  Confirmed if the offset tracks the buffer, not the chunk table.
+
+## Suggested order
+
+H1 first (cheapest, one environment variable, addresses the most visible symptom).
+Then H2 (decoder selection is a packaging question with a clear answer). H3 and H4
+only if H1/H2 do not explain the stall.
+
+## Current state
+
+- `src-tauri/src/media_server.rs` carries uncommitted request/token logging.
+- No fix committed yet; the video defect is open.
