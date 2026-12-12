@@ -56,7 +56,18 @@ H1 first (cheapest, one environment variable, addresses the most visible symptom
 Then H2 (decoder selection is a packaging question with a clear answer). H3 and H4
 only if H1/H2 do not explain the stall.
 
+## Results
+
+- **H1 — CONFIRMED (2026-12-12).** With `WEBKIT_DISABLE_DMABUF_RENDERER=1` the green
+  fill disappears (measured: 46% green-dominant pixels in the central crop without the
+  variable, 0% with it; screenshots `/tmp/sv-baseline.png` vs `/tmp/sv-h1.png` from the
+  loop `/tmp/sv-h1-loop.sh`). In the same run playback also completed to the end
+  (2:15 / 2:15), so the stall did not recur — one clean run, not yet proof for the stall.
+- H2, H3, H4 — not tested; the stall may still need them if it reappears.
+
 ## Current state
 
-- `src-tauri/src/media_server.rs` carries uncommitted request/token logging.
-- No fix committed yet; the video defect is open.
+- Request/token logging is committed (90ddae2).
+- No fix committed yet; the video defect is open. The fix for the green fill is to set
+  `WEBKIT_DISABLE_DMABUF_RENDERER=1` for the app (wrapper in `flake.nix` or `main.rs`
+  before WebKit init); the stall needs a separate confirmation run.
