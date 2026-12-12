@@ -723,7 +723,22 @@ fn second_start(app: &AppHandle, argv: Vec<String>, cwd: String) {
     });
 }
 
+/// Linux/NVIDIA: WebKitGTK's DMA-BUF renderer paints video as a solid green fill and stalls the
+/// player (docs/tickets/video-playback.md, H1). Turn it off only where the NVIDIA driver is
+/// present, so every other system keeps the faster path. A value the person set wins.
+#[cfg(target_os = "linux")]
+fn dmabuf_workaround() {
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some() {
+        return;
+    }
+    if Path::new("/proc/driver/nvidia/version").exists() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+}
+
 fn main() {
+    #[cfg(target_os = "linux")]
+    dmabuf_workaround();
     // the updater (update.rs): a copy of this program in the update folder that runs the new installer; no window
     #[cfg(windows)]
     {

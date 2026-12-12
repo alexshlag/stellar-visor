@@ -1,6 +1,7 @@
 # Ticket: video playback on Linux/NixOS
 
-Status: **open.** Created 2026-12-12 from the diagnosis session of 2026-12-11
+Status: **open** — the green fill is fixed (see Fix); the stall is watched for recurrence.
+Created 2026-12-12 from the diagnosis session of 2026-12-11
 (`2026-12-11T23-11-48`, transcript in the session log). The session gathered
 facts but ended before a fix; the loop it fell into is recorded in the global
 `~/.agents/AGENTS.md` (diagnosis: converge by acting).
@@ -65,9 +66,17 @@ only if H1/H2 do not explain the stall.
   (2:15 / 2:15), so the stall did not recur — one clean run, not yet proof for the stall.
 - H2, H3, H4 — not tested; the stall may still need them if it reappears.
 
+## Fix
+
+- **Applied (2026-12-12):** `main.rs` sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` on Linux
+  only when `/proc/driver/nvidia/version` exists (the NVIDIA driver), and never overrides
+  a value the person set. Windows and other Linux systems keep the default path.
+- Regression run without the variable: green fill 0%, playback completed 2:15 / 2:15
+  (`/tmp/sv-fix.png`, `/tmp/sv-fix-late.png`). The stall did not recur in this run either;
+  one clean run, not yet proof for the stall.
+
 ## Current state
 
 - Request/token logging is committed (90ddae2).
-- No fix committed yet; the video defect is open. The fix for the green fill is to set
-  `WEBKIT_DISABLE_DMABUF_RENDERER=1` for the app (wrapper in `flake.nix` or `main.rs`
-  before WebKit init); the stall needs a separate confirmation run.
+- The green-fill fix is committed; the video defect is closed for the green fill, and the
+  stall is watched for recurrence.
