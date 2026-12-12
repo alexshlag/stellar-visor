@@ -57,6 +57,9 @@ mod server {
     /// media:// scheme handler.
     async fn handle(req: AxumRequest) -> AxumResponse {
         let (parts, _body) = req.into_parts();
+        let range = parts.headers.get("range").and_then(|v| v.to_str().ok()).unwrap_or("-").to_string();
+        let uri = parts.uri.path().to_string();
+        eprintln!("stellarvisor: [DEBUG-media] req {range} {uri}");
         let req = HttpRequest::from_parts(parts, Vec::new());
         let resp = match tokio::task::spawn_blocking(move || crate::media::serve(&req)).await {
             Ok(resp) => resp,
@@ -67,6 +70,8 @@ mod server {
             }
         };
         let (parts, body) = resp.into_parts();
+        let len = body.len();
+        eprintln!("stellarvisor: [DEBUG-media] resp {} len {}", parts.status.as_u16(), len);
         let mut res = AxumResponse::new(Body::from(body));
         *res.status_mut() = parts.status;
         *res.headers_mut() = parts.headers;
@@ -106,6 +111,7 @@ mod server {
                     let tokio_listener = tokio::net::TcpListener::from_std(listener)
                         .map_err(|e| format!("socket: {e}"))?;
                     eprintln!("stellarvisor: media server on port {port}");
+                    eprintln!("stellarvisor: [DEBUG-media] token {}", crate::media::token());
                     let app = Router::new().fallback(handle);
                     axum::serve(tokio_listener, app)
                         .await
