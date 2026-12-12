@@ -46,7 +46,8 @@ Both checks pass before work is called done — CI runs them too:
 The system install is wired from `~/.config/nixos` (flake input pointing at this repo,
 installed per-user via Home Manager). Full detail: **`docs/nixos-install.md`**. Two rules:
 
-- The input pins a commit — a change must be committed here before the system can see it.
+- The input pins a commit — a change must be committed here, and the config's lock
+  refreshed (`nh os switch -U stellar-visor`), before the system can see it.
 - The live `nh os switch` is the user's; the agent prepares and verifies (`nix build`,
   `nh os test`), never switches.
 

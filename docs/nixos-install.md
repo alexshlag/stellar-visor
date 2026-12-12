@@ -22,8 +22,10 @@ The rule (same as the nixos config's AGENTS.md and the vot-local project):
 
 1. Land the change in this repo — **commit it**. The input follows `main`'s HEAD, so the
    commit is what the system can see.
-2. Verify without touching the system: `nix build .#default` from this repo, or `nh os test`
-   from the config (the agent may run `nh os test`; a sudo/password error there means success).
+2. Verify without touching the system: `nh os test -U stellar-visor` from the config — `-U`
+   refreshes the lock to this repo's HEAD and builds it (the agent may run `nh os test`;
+   a sudo/password error there means success). A plain `nix build .#default` from this repo
+   verifies the repo, not what the system would build from a stale lock.
 3. The user applies it: from `~/.config/nixos`,
    `nh os switch -U stellar-visor` — `-U` refreshes the input to the repo's current HEAD,
    then builds and activates. Plain `nh os switch` would reinstall the previously locked
