@@ -1,6 +1,7 @@
 # Ticket: video playback on Linux/NixOS
 
-Status: **open** — the green fill is fixed (see Fix); the stall is watched for recurrence.
+Status: **open** — the green fill is fixed (see Fix); the stall reproduced on
+2026-12-12 and H2 is ruled out (see Results). H3 and H4 are the next experiments.
 Created 2026-12-12 from the diagnosis session of 2026-12-11
 (`2026-12-11T23-11-48`, transcript in the session log). The session gathered
 facts but ended before a fix; the loop it fell into is recorded in the global
@@ -64,7 +65,20 @@ only if H1/H2 do not explain the stall.
   variable, 0% with it; screenshots `/tmp/sv-baseline.png` vs `/tmp/sv-h1.png` from the
   loop `/tmp/sv-h1-loop.sh`). In the same run playback also completed to the end
   (2:15 / 2:15), so the stall did not recur — one clean run, not yet proof for the stall.
-- H2, H3, H4 — not tested; the stall may still need them if it reappears.
+- **H2 — NOT CONFIRMED (2026-12-12).** The packaged app selects `avdec_h264`, not
+  `openh264dec`. Evidence: the installed binary (locked rev `eb60eed`) run with
+  `GST_DEBUG=decodebin:6` shows decodebin trying both factories and connecting
+  `avdec_h264-0` (rank 256, primary, from gst-libav), which reaches PLAYING;
+  `openh264dec` (rank 64, marginal, from gst-plugins-bad) is tried once as a
+  candidate only. The earlier observation of openh264dec does not reproduce in the
+  current build — the decoder is not the cause of the stall.
+- **The stall reproduced (2026-12-12).** In the same run the player read the moov at
+  the file end, requested one 4 MiB chunk (`bytes=15867904-`), then stopped
+  requesting; EOS at ~41 s of a 135 s file, the decoder was torn down, and the app
+  exited on its own. The stall offset differs again (15867904, against 15986688 /
+  5402624 / 18264331 in earlier runs) — non-deterministic, as recorded above. QOS
+  messages during the short playback show dropped buffers and 30–90 ms jitter.
+- H3, H4 — not tested; they are now the remaining candidates for the stall.
 
 ## Fix
 
@@ -78,5 +92,7 @@ only if H1/H2 do not explain the stall.
 ## Current state
 
 - Request/token logging is committed (90ddae2).
-- The green-fill fix is committed; the video defect is closed for the green fill, and the
-  stall is watched for recurrence.
+- The green-fill fix is committed; the video defect is closed for the green fill.
+- H2 ruled out (2026-12-12): the packaged app uses `avdec_h264`. The stall remains
+  open and has reproduced; H3 (player-side vs server-side) and H4 (WebKit download
+  buffer vs MP4 layout) are the next experiments.
